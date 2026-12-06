@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Voyage Spain Map</title>
+  <style>
+    :root {
+      --bg-navy: #222b45;
+      --card-bg: rgba(39, 49, 78, 0.88);
+      --card-border: rgba(214, 184, 134, 0.22);
+      --gold: #d8b57c;
+      --gold-soft: rgba(216, 181, 124, 0.25);
+      --text-main: #eef1f7;
+      --text-muted: #b6bfd4;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at 50% 20%, #2b3657 0%, var(--bg-navy) 70%);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      overflow-x: hidden;
+      position: relative;
+      padding: 24px 16px 48px;
+    }
+
+    .bubble {
+      position: fixed;
+      border-radius: 50%;
+      pointer-events: none;
+      background: radial-gradient(circle at 30% 30%,
+        rgba(255, 255, 255, 0.25) 0%,
+        rgba(216, 181, 124, 0.08) 55%,
+        rgba(255, 255, 255, 0.03) 100%);
+      box-shadow: inset 0 0 12px rgba(255, 255, 255, 0.18), 0 8px 24px rgba(0, 0, 0, 0.25);
+      z-index: 0;
+    }
+    .b1 { width: 110px; height: 110px; top: -24px; right: -20px; }
+    .b2 { width: 76px; height: 76px; top: 230px; right: -16px; }
+    .b3 { width: 64px; height: 64px; top: 530px; right: 18px; }
+    .b4 { width: 52px; height: 52px; top: 690px; right: 26px; }
+
+    .container {
+      max-width: 440px;
+      margin: 0 auto;
+      position: relative;
+      z-index: 1;
+    }
+
+    .map-wrapper {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1.02;
+      margin: 8px auto 12px;
+    }
+
+    svg.spain-map {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    .spain-outline {
+      fill: none;
+      stroke: var(--gold);
+      stroke-width: 1.8;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+      opacity: 0.9;
+    }
+
+    .city-node {
+      cursor: pointer;
+    }
+
+    .city-node circle.outer {
+      fill: var(--bg-navy);
+      stroke: var(--gold);
+      stroke-width: 2;
+      transition: transform 0.2s ease, fill 0.2s ease;
+    }
+
+    .city-node:hover circle.outer,
+    .city-node.active circle.outer {
+      fill: var(--gold);
+    }
+
+    .city-label {
+      fill: var(--text-main);
+      font-size: 11.5px;
+      letter-spacing: 0.04em;
+      user-select: none;
+    }
+
+    .hint-text {
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin: 6px 0 18px;
+      letter-spacing: 0.04em;
+    }
+
+    .city-info {
+      display: none;
+      background: rgba(25, 33, 56, 0.92);
+      border: 1px solid var(--gold);
+      border-radius: 14px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+    .city-info.show {
+      display: block;
+    }
+    .city-info strong {
+      color: var(--gold);
+      font-size: 14px;
+    }
+
+    .voyage-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .voyage-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 18px 20px;
+      backdrop-filter: blur(8px);
+      cursor: pointer;
+      transition: border-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .voyage-card:hover {
+      border-color: var(--gold-soft);
+      transform: translateY(-1px);
+    }
+
+    .voyage-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 18px;
+      font-weight: 500;
+      letter-spacing: 0.03em;
+    }
+
+    .voyage-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--gold);
+      flex-shrink: 0;
+    }
+
+    .voyage-title-en {
+      font-family: Georgia, "Times New Roman", serif;
+      font-style: italic;
+      color: #f5e6c8;
+      margin-right: 4px;
+    }
+
+    .voyage-sub {
+      margin-top: 8px;
+      padding-left: 19px;
+      font-size: 13.5px;
+      color: var(--text-muted);
+    }
+
+    .badge-row {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 10px;
+    }
+
+    .trip-badge {
+      background: #cbb082;
+      color: #20283e;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 999px;
+      letter-spacing: 0.02em;
+    }
+  </style>
+</head>
+<body>
+  <div class="bubble b1"></div>
+  <div class="bubble b2"></div>
+  <div class="bubble b3"></div>
+  <div class="bubble b4"></div>
+
+  <main class="container">
+    <div class="map-wrapper">
+      <svg class="spain-map" viewBox="0 0 400 380" aria-label="スペイン旅行マップ">
+        <!-- スペイン本土の簡略輪郭線 -->
+        <path class="spain-outline" d="
+          M 78 52 L 118 46 L 164 44 L 214 42 L 268 44 L 316 54
+          L 342 74 L 326 98 L 304 126 L 318 164 L 336 202 L 322 238
+          L 292 268 L 256 292 L 218 318 L 184 328 L 152 312 L 122 296
+          L 92 284 L 74 252 L 72 212 L 74 168 L 76 122 L 76 82 Z
+        " />
+        <!-- バレアレス諸島（マヨルカ島など） -->
+        <path class="spain-outline" d="
+          M 342 198 C 354 194, 366 200, 362 208 C 356 214, 340 208, 342 198 Z
+        " />
+        <!-- カナリア諸島 -->
+        <path class="spain-outline" d="
+          M 54 334 C 62 332, 68 338, 62 344 C 54 346, 48 340, 54 334 Z
+          M 76 340 C 86 338, 92 346, 84 352 C 76 352, 70 344, 76 340 Z
+        " />
+        <g id="city-markers"></g>
+      </svg>
+    </div>
+
+    <p class="hint-text">地図の点をタップすると、街の紹介が見られます</p>
+
+    <div id="city-info" class="city-info" role="region" aria-live="polite"></div>
+
+    <section class="voyage-list">
+      <article class="voyage-card" onclick="selectVoyage(1)">
+        <div class="voyage-header">
+          <span class="voyage-dot"></span>
+          <span><span class="voyage-title-en">Voyage 1</span> 北スペイン・バスク</span>
+        </div>
+        <div class="badge-row">
+          <span class="trip-badge">1回目の旅・2027年9月</span>
+        </div>
+      </article>
+
+      <article class="voyage-card" onclick="selectVoyage(2)">
+        <div class="voyage-header">
+          <span class="voyage-dot"></span>
+          <span class="voyage-title-en">Voyage 2</span>
+        </div>
+        <div class="voyage-sub">マドリード・古都めぐり・カタルーニャ</div>
+      </article>
+
+      <article class="voyage-card" onclick="selectVoyage(3)">
+        <div class="voyage-header">
+          <span class="voyage-dot"></span>
+          <span><span class="voyage-title-en">Voyage 3</span> アンダルシア地方</span>
+        </div>
+      </article>
+
+      <article class="voyage-card" onclick="selectVoyage(4)">
+        <div class="voyage-header">
+          <span class="voyage-dot"></span>
+          <span><span class="voyage-title-en">Voyage 4</span> 地中海沿岸・島々</span>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    const cities = [
+      { name: "サン・セバスティアン", x: 224, y: 50, filled: true, desc: "美食と美しい湾（ラ・コンチャ海岸）で知られるバスクの海辺の街。" },
+      { name: "ビルバオ", x: 196, y: 54, filled: false, desc: "グッゲンハイム美術館やピンチョス文化が魅力のバスク中心都市。" },
+      { name: "サンティアゴ・デ・コンポステーラ", x: 104, y: 68, filled: true, desc: "巡礼路の終着地として知られるガリシア地方の歴史ある聖地。" },
+      { name: "サラマンカ", x: 146, y: 148, filled: false, desc: "砂岩の美しい建築と歴史ある大学で知られる学園都市。" },
+      { name: "マドリード", x: 186, y: 158, filled: true, desc: "プラド美術館や王宮など見どころが集まるスペインの首都。" },
+      { name: "トレド", x: 182, y: 184, filled: false, desc: "タホ川に囲まれた中世の雰囲気が残る古都。" },
+      { name: "バルセロナ", x: 306, y: 112, filled: true, desc: "サグラダ・ファミリアやガウディ建築で有名なカタルーニャの中心都市。" },
+      { name: "サラゴサ", x: 252, y: 118, filled: false, desc: "エブロ川沿いに栄え、ピラール聖堂や多様な文化が息づく街。" },
+      { name: "バレンシア", x: 274, y: 198, filled: true, desc: "パエリア発祥の地であり、近代建築と旧市街が共存する地中海都市。" },
+      { name: "アリカンテ", x: 266, y: 238, filled: false, desc: "サンタ・バルバラ城と温暖な地中海の海岸が魅力の港町。" },
+      { name: "セビリア", x: 148, y: 264, filled: true, desc: "フラメンコやアルカサル、スペイン広場が彩るアンダルシアの中心都市。" },
+      { name: "コルドバ", x: 174, y: 248, filled: false, desc: "メスキータ（モスク＝大聖堂）の列柱美で知られる古都。" },
+      { name: "グラナダ", x: 208, y: 274, filled: true, desc: "シエラネバダ山脈を背後に控え、アルハンブラ宮殿で名高い街。" },
+      { name: "マラガ", x: 184, y: 298, filled: false, desc: "コスタ・デル・ソルの温暖な気候とピカソゆかりの文化を持つ海辺の街。" },
+      { name: "パルマ・デ・マヨルカ", x: 350, y: 204, filled: false, desc: "バレアレス諸島・マヨルカ島の中心都市でリゾートと大聖堂が魅力。" }
+    ];
+
+    const markersGroup = document.getElementById("city-markers");
+    const infoBox = document.getElementById("city-info");
+
+    cities.forEach((city) => {
+      const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+      g.classList.add("city-node");
+      g.setAttribute("transform", `translate(${city.x}, ${city.y})`);
+
+      const outer = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      outer.classList.add("outer");
+      outer.setAttribute("r", "5.5");
+      if (city.filled) {
+        outer.setAttribute("fill", "#d8b57c");
+      }
+
+      const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      text.classList.add("city-label");
+      const offsetX = city.x > 250 ? -8 : 9;
+      const anchor = city.x > 250 ? "end" : "start";
+      text.setAttribute("x", offsetX);
+      text.setAttribute("y", "4");
+      text.setAttribute("text-anchor", anchor);
+      text.textContent = city.name;
+
+      g.appendChild(outer);
+      g.appendChild(text);
+
+      g.addEventListener("click", () => {
+        document.querySelectorAll(".city-node").forEach(el => el.classList.remove("active"));
+        g.classList.add("active");
+        infoBox.innerHTML = `<strong>${city.name}</strong><br>${city.desc}`;
+        infoBox.classList.add("show");
+      });
+
+      markersGroup.appendChild(g);
+    });
+
+    function selectVoyage(num) {
+      const messages = {
+        1: "Voyage 1（北スペイン・バスク / 2027年9月）：サン・セバスティアンやビルバオ、北部の海辺と美食を巡るルート。",
+        2: "Voyage 2（マドリード・古都めぐり・カタルーニャ）：マドリードやトレド、バルセロナなどを巡るルート。",
+        3: "Voyage 3（アンダルシア地方）：セビリア・コルドバ・グラナダ・マラガなど南部の歴史と文化を巡るルート。",
+        4: "Voyage 4（地中海沿岸・島々）：バレンシアやマヨルカ島など温暖な海辺の街を巡るルート。"
+      };
+      infoBox.innerHTML = `<strong>Voyage ${num}</strong><br>${messages[num]}`;
+      infoBox.classList.add("show");
+    }
+  </script>
+</body>
+</html>
