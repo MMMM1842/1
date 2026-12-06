@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Voyage France Map</title>
+  <style>
+    :root {
+      --bg-navy: #222b45;
+      --card-bg: rgba(39, 49, 78, 0.88);
+      --card-border: rgba(214, 184, 134, 0.22);
+      --gold: #d8b57c;
+      --gold-soft: rgba(216, 181, 124, 0.25);
+      --text-main: #eef1f7;
+      --text-muted: #b6bfd4;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at 50% 20%, #2b3657 0%, var(--bg-navy) 70%);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      overflow-x: hidden;
+      position: relative;
+      padding: 24px 16px 48px;
+    }
+
+    /* 装飾のバブル */
+    .bubble {
+      position: fixed;
+      border-radius: 50%;
+      pointer-events: none;
+      background: radial-gradient(circle at 30% 30%,
+        rgba(255, 255, 255, 0.25) 0%,
+        rgba(216, 181, 124, 0.08) 55%,
+        rgba(255, 255, 255, 0.03) 100%);
+      box-shadow: inset 0 0 12px rgba(255, 255, 255, 0.18), 0 8px 24px rgba(0, 0, 0, 0.25);
+      z-index: 0;
+    }
+    .b1 { width: 110px; height: 110px; top: -24px; right: -20px; }
+    .b2 { width: 76px; height: 76px; top: 230px; right: -16px; }
+    .b3 { width: 64px; height: 64px; top: 530px; right: 18px; }
+    .b4 { width: 52px; height: 52px; top: 690px; right: 26px; }
+
+    .container {
+      max-width: 440px;
+      margin: 0 auto;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* 地図エリア */
+    .map-wrapper {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1.08;
+      margin: 8px auto 12px;
+    }
+
+    svg.france-map {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    .france-outline {
+      fill: none;
+      stroke: var(--gold);
+      stroke-width: 1.8;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+      opacity: 0.9;
+    }
+
+    .city-node {
+      cursor: pointer;
+    }
+
+    .city-node circle.outer {
+      fill: var(--bg-navy);
+      stroke: var(--gold);
+      stroke-width: 2;
+      transition: transform 0.2s ease, fill 0.2s ease;
+    }
+
+    .city-node circle.inner {
+      fill: var(--gold);
+    }
+
+    .city-node:hover circle.outer,
+    .city-node.active circle.outer {
+      fill: var(--gold);
+    }
+
+    .city-label {
+      fill: var(--text-main);
+      font-size: 11.5px;
+      letter-spacing: 0.04em;
+      user-select: none;
+    }
+
+    .hint-text {
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin: 6px 0 18px;
+      letter-spacing: 0.04em;
+    }
+
+    /* 選択された街の紹介ボックス */
+    .city-info {
+      display: none;
+      background: rgba(25, 33, 56, 0.92);
+      border: 1px solid var(--gold);
+      border-radius: 14px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+    .city-info.show {
+      display: block;
+    }
+    .city-info strong {
+      color: var(--gold);
+      font-size: 14px;
+    }
+
+    /* Voyage カード一覧 */
+    .voyage-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .voyage-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 18px 20px;
+      backdrop-filter: blur(8px);
+      cursor: pointer;
+      transition: border-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .voyage-card:hover {
+      border-color: var(--gold-soft);
+      transform: translateY(-1px);
+    }
+
+    .voyage-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 18px;
+      font-weight: 500;
+      letter-spacing: 0.03em;
+    }
+
+    .voyage-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--gold);
+      flex-shrink: 0;
+    }
+
+    .voyage-title-en {
+      font-family: Georgia, "Times New Roman", serif;
+      font-style: italic;
+      color: #f5e6c8;
+      margin-right: 4px;
+    }
+
+    .voyage-sub {
+      margin-top: 8px;
+      padding-left: 19px;
+      font-size: 13.5px;
+      color: var(--text-muted);
+    }
+
+    .badge-row {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 10px;
+    }
+
+    .trip-badge {
+      background: #cbb082;
+      color: #20283e;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 999px;
+      letter-spacing: 0.02em;
+    }
+  </style>
+</head>
+<body>
+  <div class="bubble b1"></div>
+  <div class="bubble b2"></div>
+  <div class="bubble b3"></div>
+  <div class="bubble b4"></div>
+
+  <main class="container">
+    <div class="map-wrapper">
+      <svg class="france-map" viewBox="0 0 400 430" aria-label="フランス旅行マップ">
+        <!-- フランス本土とコルシカ島の簡略輪郭線 -->
+        <path class="france-outline" d="
+          M 192 26 L 216 32 L 226 48 L 214 66 L 236 78 L 274 86 L 316 94
+          L 338 112 L 328 134 L 312 152 L 306 184 L 298 228 L 292 268
+          L 276 296 L 254 316 L 222 324 L 184 322 L 146 318 L 112 314
+          L 86 302 L 94 274 L 106 244 L 96 210 L 68 188 L 46 168
+          L 58 148 L 84 142 L 98 118 L 104 88 L 126 68 L 158 56 L 178 38 Z
+        " />
+        <!-- コルシカ島 -->
+        <path class="france-outline" d="
+          M 356 266 C 366 266, 368 286, 362 308 C 356 324, 344 328, 340 316
+          C 336 302, 344 272, 356 266 Z
+        " />
+        <g id="city-markers"></g>
+      </svg>
+    </div>
+
+    <p class="hint-text">地図の点をタップすると、街の紹介が見られます</p>
+
+    <div id="city-info" class="city-info" role="region" aria-live="polite"></div>
+
+    <section class="voyage-list">
+      <article class="voyage-card" onclick="selectVoyage(1)">
+        <div class="voyage-header">
+          <span class="voyage-dot"></span>
+          <span><span class="voyage-title-en">Voyage 1</span> 北フランス・アルザス</span>
+        </div>
+        <div class="badge-row">
+          <span class="trip-badge">1回目の旅・2027年9月</span>
+        </div>
+      </article>
+
+      <article class="voyage-card" onclick="selectVoyage(2)">
+        <div class="voyage-header">
+          <span class="voyage-dot"></span>
+          <span class="voyage-title-en">Voyage 2</span>
+        </div>
+        <div class="voyage-sub">パリ・ノルマンディー・ブルターニュ</div>
+      </article>
+
+      <article class="voyage-card" onclick="selectVoyage(3)">
+        <div class="voyage-header">
+          <span class="voyage-dot"></span>
+          <span><span class="voyage-title-en">Voyage 3</span> ブルゴーニュ・アルプス</span>
+        </div>
+      </article>
+
+      <article class="voyage-card" onclick="selectVoyage(4)">
+        <div class="voyage-header">
+          <span class="voyage-dot"></span>
+          <span><span class="voyage-title-en">Voyage 4</span> 南仏・コルシカ島</span>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    const cities = [
+      { name: "リール", x: 214, y: 48, filled: true, desc: "ベルギー国境に近い北フランスの活気ある商業都市。" },
+      { name: "ルーアン", x: 158, y: 88, filled: false, desc: "ジャンヌ・ダルクゆかりの古都と大聖堂が魅力。" },
+      { name: "ランス", x: 236, y: 86, filled: false, desc: "シャンパーニュ地方の中心地で歴史ある大聖堂が有名。" },
+      { name: "サン・マロ", x: 84, y: 126, filled: false, desc: "城壁に囲まれたブルターニュの海辺の要塞都市。" },
+      { name: "モンサンミッシェル", x: 112, y: 124, filled: false, desc: "海に浮かぶ修道院として知られる世界遺産。" },
+      { name: "パリ", x: 186, y: 124, filled: true, desc: "芸術・建築・美食が集まるフランスの首都。" },
+      { name: "ストラスブール", x: 322, y: 108, filled: false, desc: "フランスとドイツの文化が交差するアルザスの中心都市。" },
+      { name: "コルマール", x: 312, y: 136, filled: false, desc: "木組みの家並みと運河が美しいアルザスの街。" },
+      { name: "レンヌ", x: 96, y: 154, filled: true, desc: "ブルターニュ地方の歴史ある中心都市。" },
+      { name: "ナント", x: 88, y: 182, filled: true, desc: "ロワール川河口に近い港湾・文化都市。" },
+      { name: "ディジョン", x: 248, y: 166, filled: false, desc: "ブルゴーニュ公国の古都でありワインと美食の拠点。" },
+      { name: "アヌシー", x: 282, y: 204, filled: false, desc: "透明度の高い湖とアルプスの山々に囲まれた街。" },
+      { name: "シャモニー", x: 306, y: 204, filled: false, desc: "モンブランを望むアルプスの山岳リゾート。" },
+      { name: "リヨン", x: 254, y: 222, filled: true, desc: "「美食の都」として知られるフランス第3の都市圏。" },
+      { name: "ボルドー", x: 122, y: 242, filled: true, desc: "世界的に名高いワイン産地と美しい街並みの都市。" },
+      { name: "ビアリッツ", x: 88, y: 294, filled: false, desc: "大西洋に面したバスク地方のリゾート地。" },
+      { name: "トゥールーズ", x: 162, y: 292, filled: true, desc: "レンガ造りの街並みから「バラ色の街」と呼ばれる都市。" },
+      { name: "カルカソンヌ", x: 184, y: 312, filled: false, desc: "二重の城壁が残る中世の城塞都市。" },
+      { name: "モンペリエ", x: 222, y: 292, filled: true, desc: "地中海に近い歴史と若さあふれる南仏の都市。" },
+      { name: "アヴィニョン", x: 256, y: 268, filled: false, desc: "教皇庁宮殿やサン・ベネゼ橋で知られるプロヴァンスの街。" },
+      { name: "エクス", x: 278, y: 284, filled: false, desc: "噴水とプラタナス並木が心地よいプロヴァンスの学園都市。" },
+      { name: "マルセイユ", x: 268, y: 298, filled: false, desc: "旧港を中心に活気あふれる地中海最大の港湾都市。" },
+      { name: "カンヌ", x: 298, y: 294, filled: false, desc: "コート・ダジュールの海岸沿いにある映画祭の街。" },
+      { name: "ニース", x: 318, y: 282, filled: false, desc: "青い海とプロムナード・デ・ザングレが魅力のリゾート都市。" },
+      { name: "アジャクシオ", x: 350, y: 310, filled: false, desc: "コルシカ島の中心都市でナポレオン生誕の地。" }
+    ];
+
+    const markersGroup = document.getElementById("city-markers");
+    const infoBox = document.getElementById("city-info");
+
+    cities.forEach((city, idx) => {
+      const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+      g.classList.add("city-node");
+      g.setAttribute("transform", `translate(${city.x}, ${city.y})`);
+
+      const outer = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      outer.classList.add("outer");
+      outer.setAttribute("r", "5.5");
+      if (city.filled) {
+        outer.setAttribute("fill", "#d8b57c");
+      }
+
+      const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      text.classList.add("city-label");
+      const offsetX = city.x > 260 ? -8 : 9;
+      const anchor = city.x > 260 ? "end" : "start";
+      text.setAttribute("x", offsetX);
+      text.setAttribute("y", "4");
+      text.setAttribute("text-anchor", anchor);
+      text.textContent = city.name;
+
+      g.appendChild(outer);
+      g.appendChild(text);
+
+      g.addEventListener("click", () => {
+        document.querySelectorAll(".city-node").forEach(el => el.classList.remove("active"));
+        g.classList.add("active");
+        infoBox.innerHTML = `<strong>${city.name}</strong><br>${city.desc}`;
+        infoBox.classList.add("show");
+      });
+
+      markersGroup.appendChild(g);
+    });
+
+    function selectVoyage(num) {
+      const messages = {
+        1: "Voyage 1（Prage, Vienna / 2026年12月）：Christams market & New year's festival",
+        2: "Voyage 2（Europe）：Harry Pter & Aurora",
+        3: "Voyage 3（Greece）：Beautifull city",
+        4: "Voyage 4（Germany）：Christmas markets"
+      };
+      infoBox.innerHTML = `<strong>Voyage ${num}</strong><br>${messages[num]}`;
+      infoBox.classList.add("show");
+    }
+  </script>
+</body>
+</html>
