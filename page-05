@@ -1,342 +1,447 @@
+```html
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>タッチで進むストーリーサイト</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Noto+Sans+JP:wght@400;500&display=swap" rel="stylesheet">
-  <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      -webkit-tap-highlight-color: transparent;
-    }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Story</title>
 
-    html, body {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background-color: #161a2e;
-      color: #ffffff;
-      font-family: 'Noto Sans JP', sans-serif;
-      cursor: pointer;
-      user-select: none;
-    }
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Noto+Sans+JP:wght@400;500&display=swap" rel="stylesheet">
 
-    /* 画面全体を覆うステージ */
-    .stage {
-      position: relative;
-      width: 100%;
-      height: 100%;
-      max-width: 480px; /* スマホ幅基準（PCでも中央に表示） */
-      margin: 0 auto;
-      overflow: hidden;
-    }
+<style>
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
 
-    /* 背景画像 */
-    .bg-image {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      opacity: 1;
-      transform: scale(1);
-      transition: opacity 0.55s ease, transform 0.8s ease;
-    }
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #161a2e;
+  color: white;
+  font-family: 'Noto Sans JP', sans-serif;
+  cursor: pointer;
+  user-select: none;
+}
 
-    .bg-image.is-changing {
-      opacity: 0.25;
-      transform: scale(1.04);
-    }
+.stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  max-width: 480px;
+  margin: 0 auto;
+  overflow: hidden;
+}
 
-    /* 読みやすさを確保する上下のグラデーション */
-    .overlay {
-      position: absolute;
-      inset: 0;
-      background:
-        linear-gradient(to bottom, rgba(15, 20, 40, 0.45) 0%, rgba(15, 20, 40, 0.1) 45%, rgba(20, 25, 50, 0.88) 100%);
-      pointer-events: none;
-    }
+.bg-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 1;
+  transform: scale(1);
+  transition: opacity 0.55s ease, transform 0.8s ease;
+}
 
-    /* 右上のページカウンター（例: 01 / 04） */
-    .counter {
-      position: absolute;
-      top: 24px;
-      right: 20px;
-      font-family: 'Cormorant Garamond', serif;
-      font-size: 15px;
-      letter-spacing: 0.12em;
-      color: rgba(255, 255, 255, 0.85);
-      z-index: 3;
-    }
+.bg-image.is-changing {
+  opacity: 0.25;
+  transform: scale(1.04);
+}
 
-    /* テキストエリア */
-    .content {
-      position: relative;
-      z-index: 2;
-      height: 100%;
-      padding: 56px 24px 110px;
-      display: flex;
-      flex-direction: column;
-      justify-content: flex-start;
-      transition: opacity 0.35s ease, transform 0.35s ease;
-    }
+.overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgba(15,20,40,0.45) 0%,
+    rgba(15,20,40,0.1) 45%,
+    rgba(20,25,50,0.88) 100%
+  );
+  pointer-events: none;
+}
 
-    .content.is-changing {
-      opacity: 0;
-      transform: translateY(8px);
-    }
+.counter {
+  position: absolute;
+  top: 24px;
+  right: 20px;
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 15px;
+  letter-spacing: 0.12em;
+  color: rgba(255,255,255,0.85);
+  z-index: 3;
+}
 
-    .year-row {
-      display: flex;
-      align-items: baseline;
-      gap: 10px;
-      margin-bottom: 14px;
-    }
+.content {
+  position: relative;
+  z-index: 2;
+  height: 100%;
+  padding: 56px 24px 110px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
 
-    .year {
-      font-family: 'Cormorant Garamond', serif;
-      font-size: 44px;
-      font-weight: 400;
-      line-height: 1;
-      letter-spacing: 0.04em;
-      color: #f6e7c6;
-    }
+.content.is-changing {
+  opacity: 0;
+  transform: translateY(8px);
+}
 
-    .age {
-      font-size: 15px;
-      color: rgba(255, 255, 255, 0.85);
-    }
+.year-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 14px;
+}
 
-    .caption {
-      font-size: 15px;
-      line-height: 1.85;
-      color: rgba(255, 255, 255, 0.95);
-      text-shadow: 0 1px 8px rgba(0, 0, 0, 0.35);
-    }
+.year {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 44px;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: #f6e7c6;
+}
 
-    /* ふわっと浮かぶ泡演出 */
-    .bubbles {
-      position: absolute;
-      inset: 0;
-      z-index: 2;
-      pointer-events: none;
-      overflow: hidden;
-    }
+.age {
+  font-size: 15px;
+  color: rgba(255,255,255,0.85);
+}
 
-    .bubble {
-      position: absolute;
-      bottom: -40px;
-      border-radius: 50%;
-      border: 1px solid rgba(255, 255, 255, 0.35);
-      background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.03));
-      animation: floatUp linear infinite;
-    }
+.caption {
+  font-size: 15px;
+  line-height: 1.85;
+  color: rgba(255,255,255,0.95);
+  text-shadow: 0 1px 8px rgba(0,0,0,0.35);
+  white-space: pre-line;
+}
 
-    @keyframes floatUp {
-      0% {
-        transform: translateY(0) translateX(0);
-        opacity: 0;
-      }
-      15% {
-        opacity: 0.7;
-      }
-      85% {
-        opacity: 0.5;
-      }
-      100% {
-        transform: translateY(-110vh) translateX(18px);
-        opacity: 0;
-      }
-    }
+.bubbles {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  overflow: hidden;
+}
 
-    /* 右下の「touch」ボタン */
-    .tap-hint {
-      position: fixed;
-      right: 20px;
-      bottom: 28px;
-      z-index: 4;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 10px 18px;
-      border-radius: 999px;
-      background: rgba(35, 38, 68, 0.78);
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      backdrop-filter: blur(8px);
-      color: #ffffff;
-      font-size: 13px;
-      letter-spacing: 0.04em;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
-      pointer-events: none;
-    }
+.bubble {
+  position: absolute;
+  bottom: -40px;
+  border-radius: 50%;
+  border: 1px solid rgba(255,255,255,0.35);
+  background: radial-gradient(
+    circle at 30% 30%,
+    rgba(255,255,255,0.35),
+    rgba(255,255,255,0.03)
+  );
+  animation: floatUp linear infinite;
+}
 
-    .tap-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: #e5c48b;
-      animation: pulse 1.6s infinite;
-    }
+@keyframes floatUp {
+  0% {
+    transform: translateY(0) translateX(0);
+    opacity: 0;
+  }
+  15% { opacity: 0.7; }
+  85% { opacity: 0.5; }
+  100% {
+    transform: translateY(-110vh) translateX(18px);
+    opacity: 0;
+  }
+}
 
-    @keyframes pulse {
-      0%, 100% { transform: scale(1); opacity: 1; }
-      50% { transform: scale(1.4); opacity: 0.55; }
-    }
-  </style>
+.tap-hint {
+  position: fixed;
+  right: 20px;
+  bottom: 28px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: rgba(35,38,68,0.78);
+  border: 1px solid rgba(255,255,255,0.22);
+  backdrop-filter: blur(8px);
+  color: white;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+  pointer-events: none;
+}
+
+.tap-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #e5c48b;
+  animation: pulse 1.6s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.4);
+    opacity: 0.55;
+  }
+}
+</style>
 </head>
+
 <body>
-  <main class="stage" id="stage" aria-live="polite">
-    <img id="bgImage" class="bg-image" src="" alt="" />
-    <div class="overlay"></div>
-    <div class="bubbles" id="bubbles"></div>
-    <div class="counter" id="counter">01 / 04</div>
 
-    <section class="content" id="content">
-      <div class="year-row">
-        <span class="year" id="year"></span>
-        <span class="age" id="age"></span>
-      </div>
-      <p class="caption" id="caption"></p>
-    </section>
-  </main>
+<main class="stage" id="stage" aria-live="polite">
 
-  <div class="tap-hint">
-    <span class="tap-dot"></span>
-    <span id="hintText">タップしてね</span>
-  </div>
+  <img id="bgImage" class="bg-image" src="" alt="">
 
-  <script>
-    // ここに表示したいページデータを順番に追加します
-    const slides = [
-      {
-        year: "2006",
-        age: "0 years",
-        caption: "Born in Osaka",
-        image: "https://github.com/MMMM1842/1"
-      },
-      {
-        year: "2015",
-        age: "9 years",
-        caption: "I started football",
-        image: "LINE_ALBUM_🚼_261207_3.jpg"
-      },
-      {
-        year: "2019",
-        age: "13 years",
-        caption: "I have been to Australia to play football\nI'm interested in abroad",
-        image: "LINE_ALBUM_2019-2022_261207_1.jpg"
-      },
-      {
-        year: "2025",
-        age: "18 years",
-        caption: "We couldn't get a chance for national tournament\nI finished football",
-        image: "LINE_ALBUM_2024⚽️_261207_1.jpg"
-      },
-      {
-        year: "2025",
-        age: "19 years",
-        caption: "I entered the univesity and I stared the football again",
-        image:"LINE_ALBUM_2019-2022_261207_1.jpg"
-      },
-      {
-        year: "2026",
-        age: "19 years",
-        caption:"I went to Barcelona to play football for a month \nand I decided finis h my football life",
-        image:"IMG_1657.jpeg"
-      },
-      {
-        year: "2027",
-        age: "20 years",
-        caption:"I traveled a Prague & Vienna",
-        image:"
-     },
-    ];
+  <div class="overlay"></div>
 
-    let currentIndex = 0;
-    let isTransitioning = false;
+  <div class="bubbles" id="bubbles"></div>
 
-    const bgImage = document.getElementById("bgImage");
-    const counter = document.getElementById("counter");
-    const yearEl = document.getElementById("year");
-    const ageEl = document.getElementById("age");
-    const captionEl = document.getElementById("caption");
-    const contentEl = document.getElementById("content");
-    const hintText = document.getElementById("hintText");
-    const bubblesContainer = document.getElementById("bubbles");
+  <div class="counter" id="counter">01 / 07</div>
 
-    function formatNum(num) {
-      return String(num).padStart(2, "0");
+  <section class="content" id="content">
+
+    <div class="year-row">
+      <span class="year" id="year"></span>
+      <span class="age" id="age"></span>
+    </div>
+
+    <p class="caption" id="caption"></p>
+
+  </section>
+
+</main>
+
+<div class="tap-hint">
+  <span class="tap-dot"></span>
+  <span id="hintText">touch</span>
+</div>
+
+<script>
+
+// ==============================
+// STORY DATA
+// ここで写真・年齢・文章を変更できます
+// ==============================
+
+const slides = [
+
+  {
+    year: "2006",
+    age: "0 years",
+    caption: "Born in Osaka",
+    image: "https://github.com/MMMM1842/1"
+  },
+
+  {
+    year: "2015",
+    age: "9 years",
+    caption: "I started playing football",
+    image: "LINE_ALBUM_🚼_261207_3.jpg"
+  },
+
+  {
+    year: "2019",
+    age: "13 years",
+    caption: "I traveled to Australia to play football.\nThat experience sparked my interest in playing abroad.",
+    image: "LINE_ALBUM_2019-2022_261207_1.jpg"
+  },
+
+  {
+    year: "2025",
+    age: "18 years",
+    caption: "We didn't qualify for the national tournament.\nI decided to end my football journey.",
+    image: "LINE_ALBUM_2024⚽️_261207_1.jpg"
+  },
+
+  {
+    year: "2025",
+    age: "19 years",
+    caption: "I entered university and started playing football again.",
+    image: "LINE_ALBUM_2019-2022_261207_1.jpg"
+  },
+
+  {
+    year: "2026",
+    age: "19 years",
+    caption: "I went to Barcelona for a month to play football.\nI decided to bring my football journey to an end.",
+    image: "IMG_1657.jpeg"
+  },
+
+  {
+    year: "2027",
+    age: "20 years",
+    caption: "I traveled to Prague and Vienna.",
+    image: "prague-vienna.jpg"
+  }
+
+];
+
+
+// ==============================
+// VARIABLES
+// ==============================
+
+let currentIndex = 0;
+let isTransitioning = false;
+
+const bgImage = document.getElementById("bgImage");
+const counter = document.getElementById("counter");
+const yearEl = document.getElementById("year");
+const ageEl = document.getElementById("age");
+const captionEl = document.getElementById("caption");
+const contentEl = document.getElementById("content");
+const hintText = document.getElementById("hintText");
+const bubblesContainer = document.getElementById("bubbles");
+
+function formatNum(num) {
+  return String(num).padStart(2, "0");
+}
+
+
+// ==============================
+// RENDER SLIDE
+// ==============================
+
+function renderSlide(index, animate = true) {
+
+  const slide = slides[index];
+
+  counter.textContent =
+    `${formatNum(index + 1)} / ${formatNum(slides.length)}`;
+
+  hintText.textContent =
+    index === slides.length - 1 ? "to beginning" : "touch";
+
+  yearEl.textContent = slide.year;
+  ageEl.textContent = slide.age;
+  captionEl.textContent = slide.caption;
+
+  if (!animate) {
+    bgImage.src = slide.image;
+    return;
+  }
+
+  isTransitioning = true;
+
+  bgImage.classList.add("is-changing");
+  contentEl.classList.add("is-changing");
+
+  setTimeout(() => {
+
+    let finished = false;
+
+    function finishTransition() {
+
+      if (finished) return;
+
+      finished = true;
+
+      bgImage.classList.remove("is-changing");
+      contentEl.classList.remove("is-changing");
+
+      isTransitioning = false;
     }
 
-    function renderSlide(index, animate = true) {
-      const slide = slides[index];
-      counter.textContent = `${formatNum(index + 1)} / ${formatNum(slides.length)}`;
-      hintText.textContent = index === slides.length - 1 ? "to beginning" : "touch";
+    bgImage.onload = finishTransition;
+    bgImage.onerror = finishTransition;
 
-      if (!animate) {
-        bgImage.src = slide.image;
-        yearEl.textContent = slide.year;
-        ageEl.textContent = slide.age;
-        captionEl.innerHTML = slide.caption.replace(/\n/g, "<br>");
-        return;
-      }
+    bgImage.src = slide.image;
 
-      isTransitioning = true;
-      bgImage.classList.add("is-changing");
-      contentEl.classList.add("is-changing");
+    // 読み込みが遅い場合のフォールバック
+    setTimeout(finishTransition, 1500);
 
-      setTimeout(() => {
-        bgImage.src = slide.image;
-        yearEl.textContent = slide.year;
-        ageEl.textContent = slide.age;
-        captionEl.innerHTML = slide.caption.replace(/\n/g, "<br>");
-
-        bgImage.onload = () => {
-          bgImage.classList.remove("is-changing");
-          contentEl.classList.remove("is-changing");
-          isTransitioning = false;
-        };
-
-        // 画像キャッシュ済みや読み込みエラー時も固まらないようにフォールバック
-        setTimeout(() => {
-          bgImage.classList.remove("is-changing");
-          contentEl.classList.remove("is-changing");
-          isTransitioning = false;
-        }, 250);
-      }, 220);
+    // キャッシュ済み画像への対応
+    if (bgImage.complete) {
+      finishTransition();
     }
 
-    function nextSlide() {
-      if (isTransitioning) return;
-      currentIndex = (currentIndex + 1) % slides.length;
-      renderSlide(currentIndex, true);
-    }
+  }, 220);
 
-    // 画面全体のクリック・タップで次へ
-    document.body.addEventListener("click", nextSlide);
+}
 
-    // 泡エフェクトを生成
-    function createBubbles(count = 7) {
-      for (let i = 0; i < count; i++) {
-        const bubble = document.createElement("span");
-        bubble.className = "bubble";
-        const size = Math.floor(Math.random() * 28) + 14; // 14px〜42px
-        bubble.style.width = `${size}px`;
-        bubble.style.height = `${size}px`;
-        bubble.style.left = `${Math.random() * 88 + 4}%`;
-        bubble.style.animationDuration = `${Math.random() * 6 + 7}s`;
-        bubble.style.animationDelay = `${Math.random() * 5}s`;
-        bubblesContainer.appendChild(bubble);
-      }
-    }
 
-    createBubbles();
-    renderSlide(0, false);
-  </script>
+// ==============================
+// NEXT SLIDE
+// ==============================
+
+function nextSlide() {
+
+  if (isTransitioning) return;
+
+  currentIndex = (currentIndex + 1) % slides.length;
+
+  renderSlide(currentIndex, true);
+
+}
+
+
+// 画面タップで次へ
+document.body.addEventListener("click", nextSlide);
+
+
+// キーボードでも操作可能
+document.addEventListener("keydown", (event) => {
+
+  if (event.key === "ArrowRight" || event.key === " ") {
+    nextSlide();
+  }
+
+});
+
+
+// ==============================
+// BUBBLE EFFECT
+// ==============================
+
+function createBubbles(count = 7) {
+
+  for (let i = 0; i < count; i++) {
+
+    const bubble = document.createElement("span");
+
+    bubble.className = "bubble";
+
+    const size = Math.floor(Math.random() * 28) + 14;
+
+    bubble.style.width = `${size}px`;
+    bubble.style.height = `${size}px`;
+
+    bubble.style.left = `${Math.random() * 88 + 4}%`;
+
+    bubble.style.animationDuration =
+      `${Math.random() * 6 + 7}s`;
+
+    bubble.style.animationDelay =
+      `${Math.random() * 5}s`;
+
+    bubblesContainer.appendChild(bubble);
+
+  }
+
+}
+
+
+// ==============================
+// INITIALIZE
+// ==============================
+
+createBubbles();
+
+renderSlide(0, false);
+
+</script>
+
 </body>
 </html>
