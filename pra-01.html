@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>物語</title>
+</head>
+
+<body>
+
+  <h1>不思議な物語</h1>
+
+  <p id="story">あなたは森にいる。</p>
+
+  <button onclick="nextStory()">次へ</button>
+
+  <script>
+    let page = 0;
+
+    function nextStory() {
+
+      page++;
+
+      if (page === 1) {
+        document.getElementById("story").textContent =
+          "目の前に大きなお城が見えた。";
+      }
+
+      else if (page === 2) {
+        document.getElementById("story").textContent =
+          "お城の扉がゆっくり開いた。";
+      }
+
+      else if (page === 3) {
+        document.getElementById("story").textContent =
+          "物語はここで終わった。";
+      }
+
+    }
+  </script>
+
+</body>
+</html>
