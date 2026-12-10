@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>私のストーリー</title>
+</head>
+
+<body>
+
+  <h1>私の物語</h1>
+
+  <p id="story">ここから物語が始まる。</p>
+
+  <button onclick="nextStory()">次へ進む</button>
+
+  <script>
+    function nextStory() {
+      document.getElementById("story").textContent =
+        "あなたは不思議な森にたどり着いた。";
+    }
+  </script>
+
+</body>
+</html>
