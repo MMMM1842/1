@@ -1,0 +1,845 @@
+```html
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Story</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Noto+Sans+JP:wght@400;500&display=swap" rel="stylesheet">
+
+<style>
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #161a2e;
+  color: white;
+  font-family: 'Noto Sans JP', sans-serif;
+  user-select: none;
+}
+
+.stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  max-width: 480px;
+  margin: auto;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.bg-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 1;
+  transform: scale(1);
+  transition: opacity .8s ease, transform 1.2s ease;
+}
+
+.bg-image.is-changing {
+  opacity: .2;
+  transform: scale(1.05);
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgba(15,20,40,.3),
+    rgba(15,20,40,.05) 40%,
+    rgba(20,25,50,.9)
+  );
+  pointer-events: none;
+}
+
+.counter {
+  position: absolute;
+  top: 25px;
+  right: 22px;
+  z-index: 3;
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 17px;
+  letter-spacing: .12em;
+}
+
+.content {
+  position: relative;
+  z-index: 2;
+  height: 100%;
+  padding: 65px 25px 120px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  transition: opacity .4s ease, transform .4s ease;
+}
+
+.content.is-changing {
+  opacity: 0;
+  transform: translateY(15px);
+}
+
+.year-row {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 15px;
+}
+
+.year {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 50px;
+  font-weight: 400;
+  color: #f6e7c6;
+}
+
+.age {
+  font-size: 15px;
+  color: rgba(255,255,255,.85);
+}
+
+.caption {
+  font-size: 15px;
+  line-height: 1.9;
+  white-space: normal;
+  text-shadow: 0 2px 10px rgba(0,0,0,.5);
+}
+
+.bubbles {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.bubble {
+  position: absolute;
+  bottom: -50px;
+  border-radius: 50%;
+  border: 1px solid rgba(255,255,255,.35);
+  background: radial-gradient(
+    circle at 30% 30%,
+    rgba(255,255,255,.35),
+    rgba(255,255,255,.02)
+  );
+  animation: floatUp linear infinite;
+}
+
+@keyframes floatUp {
+  0% {
+    transform: translateY(0) translateX(0);
+    opacity: 0;
+  }
+  15% { opacity: .7; }
+  85% { opacity: .5; }
+  100% {
+    transform: translateY(-110vh) translateX(20px);
+    opacity: 0;
+  }
+}
+
+.tap-hint {
+  position: fixed;
+  right: max(20px, calc((100vw - 440px)/2));
+  bottom: 28px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 19px;
+  border-radius: 999px;
+  background: rgba(35,38,68,.8);
+  border: 1px solid rgba(255,255,255,.25);
+  backdrop-filter: blur(8px);
+  font-size: 13px;
+  pointer-events: none;
+}
+
+.tap-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #e5c48b;
+  animation: pulse 1.6s infinite;
+}
+
+@keyframes pulse {
+  0%,100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.5); opacity: .5; }
+}
+
+@media (max-width: 480px) {
+  .content {
+    padding: 65px 24px 110px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<main class="stage" id="stage">
+
+  <img id="bgImage" class="bg-image" src="" alt="">
+
+  <div class="overlay"></div>
+
+  <div class="bubbles" id="bubbles"></div>
+
+  <div class="counter" id="counter"></div>
+
+  <section class="content" id="content">
+
+    <div class="year-row">
+      <span class="year" id="year"></span>
+      <span class="age" id="age"></span>
+    </div>
+
+    <p class="caption" id="caption"></p>
+
+  </section>
+
+</main>
+
+<div class="tap-hint">
+  <span class="tap-dot"></span>
+  <span id="hintText">touch</span>
+</div>
+
+<script>
+
+// ==============================
+// STORY DATA
+// 画像ファイル名は実際のファイル名に合わせてください
+// ==============================
+
+const slides = [
+
+  {
+    year: "2006",
+    age: "0 years",
+    caption: "Born in Osaka",
+    image: "```html
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Story</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Noto+Sans+JP:wght@400;500&display=swap" rel="stylesheet">
+
+<style>
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #161a2e;
+  color: white;
+  font-family: 'Noto Sans JP', sans-serif;
+  user-select: none;
+}
+
+.stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  max-width: 480px;
+  margin: auto;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.bg-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 1;
+  transform: scale(1);
+  transition: opacity .8s ease, transform 1.2s ease;
+}
+
+.bg-image.is-changing {
+  opacity: .2;
+  transform: scale(1.05);
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgba(15,20,40,.3),
+    rgba(15,20,40,.05) 40%,
+    rgba(20,25,50,.9)
+  );
+  pointer-events: none;
+}
+
+.counter {
+  position: absolute;
+  top: 25px;
+  right: 22px;
+  z-index: 3;
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 17px;
+  letter-spacing: .12em;
+}
+
+.content {
+  position: relative;
+  z-index: 2;
+  height: 100%;
+  padding: 65px 25px 120px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  transition: opacity .4s ease, transform .4s ease;
+}
+
+.content.is-changing {
+  opacity: 0;
+  transform: translateY(15px);
+}
+
+.year-row {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 15px;
+}
+
+.year {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 50px;
+  font-weight: 400;
+  color: #f6e7c6;
+}
+
+.age {
+  font-size: 15px;
+  color: rgba(255,255,255,.85);
+}
+
+.caption {
+  font-size: 15px;
+  line-height: 1.9;
+  white-space: normal;
+  text-shadow: 0 2px 10px rgba(0,0,0,.5);
+}
+
+.bubbles {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.bubble {
+  position: absolute;
+  bottom: -50px;
+  border-radius: 50%;
+  border: 1px solid rgba(255,255,255,.35);
+  background: radial-gradient(
+    circle at 30% 30%,
+    rgba(255,255,255,.35),
+    rgba(255,255,255,.02)
+  );
+  animation: floatUp linear infinite;
+}
+
+@keyframes floatUp {
+  0% {
+    transform: translateY(0) translateX(0);
+    opacity: 0;
+  }
+  15% { opacity: .7; }
+  85% { opacity: .5; }
+  100% {
+    transform: translateY(-110vh) translateX(20px);
+    opacity: 0;
+  }
+}
+
+.tap-hint {
+  position: fixed;
+  right: max(20px, calc((100vw - 440px)/2));
+  bottom: 28px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 19px;
+  border-radius: 999px;
+  background: rgba(35,38,68,.8);
+  border: 1px solid rgba(255,255,255,.25);
+  backdrop-filter: blur(8px);
+  font-size: 13px;
+  pointer-events: none;
+}
+
+.tap-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #e5c48b;
+  animation: pulse 1.6s infinite;
+}
+
+@keyframes pulse {
+  0%,100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.5); opacity: .5; }
+}
+
+@media (max-width: 480px) {
+  .content {
+    padding: 65px 24px 110px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<main class="stage" id="stage">
+
+  <img id="bgImage" class="bg-image" src="" alt="">
+
+  <div class="overlay"></div>
+
+  <div class="bubbles" id="bubbles"></div>
+
+  <div class="counter" id="counter"></div>
+
+  <section class="content" id="content">
+
+    <div class="year-row">
+      <span class="year" id="year"></span>
+      <span class="age" id="age"></span>
+    </div>
+
+    <p class="caption" id="caption"></p>
+
+  </section>
+
+</main>
+
+<div class="tap-hint">
+  <span class="tap-dot"></span>
+  <span id="hintText">touch</span>
+</div>
+
+<script>
+
+// ==============================
+// STORY DATA
+// 画像ファイル名は実際のファイル名に合わせてください
+// ==============================
+
+const slides = [
+
+  {
+    year: "2006",
+    age: "0 years",
+    caption: "Born in Osaka",
+    image: "YOUR_IMAGE_2006.jpg"
+  },
+
+  {
+    year: "2015",
+    age: "9 years",
+    caption: "I started football",
+    image: "LINE_ALBUM_🚼_261207_3.jpg"
+  },
+
+  {
+    year: "2019",
+    age: "13 years",
+    caption: "I went to Australia to play football.\nI became interested in going abroad.",
+    image: "LINE_ALBUM_2019-2022_261207_1.jpg"
+  },
+
+  {
+    year: "2025",
+    age: "18 years",
+    caption: "We couldn't get a chance to play in the national tournament.\nI finished playing football.",
+    image: "LINE_ALBUM_2024⚽️_261207_1.jpg"
+  },
+
+  {
+    year: "2025",
+    age: "19 years",
+    caption: "I entered university and started playing football again.",
+    image: "LINE_ALBUM_2019-2022_261207_1.jpg"
+  },
+
+  {
+    year: "2026",
+    age: "19 years",
+    caption: "I went to Barcelona to play football for a month.\nThen, I decided to end my football journey.",
+    image: "IMG_1657.jpeg"
+  },
+
+  {
+    year: "2027",
+    age: "20 years",
+    caption: "I traveled to Prague and Vienna.",
+    image: "YOUR_IMAGE_2027.jpg"
+  }
+
+];
+
+// ==============================
+// ELEMENTS
+// ==============================
+
+let currentIndex = 0;
+let isTransitioning = false;
+
+const bgImage = document.getElementById("bgImage");
+const counter = document.getElementById("counter");
+const yearEl = document.getElementById("year");
+const ageEl = document.getElementById("age");
+const captionEl = document.getElementById("caption");
+const contentEl = document.getElementById("content");
+const hintText = document.getElementById("hintText");
+
+function formatNum(num) {
+  return String(num).padStart(2, "0");
+}
+
+// ==============================
+// RENDER
+// ==============================
+
+function renderSlide(index, animate = true) {
+
+  const slide = slides[index];
+
+  counter.textContent =
+    `${formatNum(index + 1)} / ${formatNum(slides.length)}`;
+
+  hintText.textContent =
+    index === slides.length - 1
+      ? "back to beginning"
+      : "touch";
+
+  function updateText() {
+    yearEl.textContent = slide.year;
+    ageEl.textContent = slide.age;
+    captionEl.textContent = slide.caption;
+  }
+
+  if (!animate) {
+    bgImage.src = slide.image;
+    updateText();
+    return;
+  }
+
+  isTransitioning = true;
+
+  contentEl.classList.add("is-changing");
+  bgImage.classList.add("is-changing");
+
+  const nextImage = new Image();
+
+  let finished = false;
+
+  function finishTransition() {
+    if (finished) return;
+    finished = true;
+
+    bgImage.src = nextImage.src;
+    updateText();
+
+    bgImage.classList.remove("is-changing");
+    contentEl.classList.remove("is-changing");
+
+    isTransitioning = false;
+  }
+
+  nextImage.onload = finishTransition;
+
+  nextImage.onerror = finishTransition;
+
+  nextImage.src = slide.image;
+
+  // 読み込みが遅い場合も操作が止まらないようにする
+  setTimeout(finishTransition, 1500);
+}
+
+// ==============================
+// NEXT SLIDE
+// ==============================
+
+function nextSlide() {
+
+  if (isTransitioning) return;
+
+  currentIndex++;
+
+  if (currentIndex >= slides.length) {
+    currentIndex = 0;
+  }
+
+  renderSlide(currentIndex, true);
+}
+
+document.getElementById("stage").addEventListener("click", nextSlide);
+
+// ==============================
+// BUBBLES
+// ==============================
+
+function createBubbles(count = 9) {
+
+  const container = document.getElementById("bubbles");
+
+  for (let i = 0; i < count; i++) {
+
+    const bubble = document.createElement("span");
+
+    bubble.className = "bubble";
+
+    const size = Math.floor(Math.random() * 28) + 14;
+
+    bubble.style.width = `${size}px`;
+    bubble.style.height = `${size}px`;
+
+    bubble.style.left = `${Math.random() * 90 + 5}%`;
+
+    bubble.style.animationDuration =
+      `${Math.random() * 6 + 7}s`;
+
+    bubble.style.animationDelay =
+      `${Math.random() * 5}s`;
+
+    container.appendChild(bubble);
+  }
+}
+
+// ==============================
+// START
+// ==============================
+
+createBubbles();
+renderSlide(0, false);
+
+</script>
+
+</body>
+</html>
+```"
+  },
+
+  {
+    year: "2015",
+    age: "9 years",
+    caption: "I started football",
+    image: "LINE_ALBUM_🚼_261207_3.jpg"
+  },
+
+  {
+    year: "2019",
+    age: "13 years",
+    caption: "I went to Australia to play football.\nI became interested in going abroad.",
+    image: "LINE_ALBUM_2019-2022_261207_1.jpg"
+  },
+
+  {
+    year: "2025",
+    age: "18 years",
+    caption: "We couldn't get a chance to play in the national tournament.\nI finished playing football.",
+    image: "LINE_ALBUM_2024⚽️_261207_1.jpg"
+  },
+
+  {
+    year: "2025",
+    age: "19 years",
+    caption: "I entered university and started playing football again.",
+    image: "LINE_ALBUM_2019-2022_261207_1.jpg"
+  },
+
+  {
+    year: "2026",
+    age: "19 years",
+    caption: "I went to Barcelona to play football for a month.\nThen, I decided to end my football journey.",
+    image: "IMG_1657.jpeg"
+  },
+
+  {
+    year: "2027",
+    age: "20 years",
+    caption: "I traveled to Prague and Vienna.",
+    image: "YOUR_IMAGE_2027.jpg"
+  }
+
+];
+
+// ==============================
+// ELEMENTS
+// ==============================
+
+let currentIndex = 0;
+let isTransitioning = false;
+
+const bgImage = document.getElementById("bgImage");
+const counter = document.getElementById("counter");
+const yearEl = document.getElementById("year");
+const ageEl = document.getElementById("age");
+const captionEl = document.getElementById("caption");
+const contentEl = document.getElementById("content");
+const hintText = document.getElementById("hintText");
+
+function formatNum(num) {
+  return String(num).padStart(2, "0");
+}
+
+// ==============================
+// RENDER
+// ==============================
+
+function renderSlide(index, animate = true) {
+
+  const slide = slides[index];
+
+  counter.textContent =
+    `${formatNum(index + 1)} / ${formatNum(slides.length)}`;
+
+  hintText.textContent =
+    index === slides.length - 1
+      ? "back to beginning"
+      : "touch";
+
+  function updateText() {
+    yearEl.textContent = slide.year;
+    ageEl.textContent = slide.age;
+    captionEl.textContent = slide.caption;
+  }
+
+  if (!animate) {
+    bgImage.src = slide.image;
+    updateText();
+    return;
+  }
+
+  isTransitioning = true;
+
+  contentEl.classList.add("is-changing");
+  bgImage.classList.add("is-changing");
+
+  const nextImage = new Image();
+
+  let finished = false;
+
+  function finishTransition() {
+    if (finished) return;
+    finished = true;
+
+    bgImage.src = nextImage.src;
+    updateText();
+
+    bgImage.classList.remove("is-changing");
+    contentEl.classList.remove("is-changing");
+
+    isTransitioning = false;
+  }
+
+  nextImage.onload = finishTransition;
+
+  nextImage.onerror = finishTransition;
+
+  nextImage.src = slide.image;
+
+  // 読み込みが遅い場合も操作が止まらないようにする
+  setTimeout(finishTransition, 1500);
+}
+
+// ==============================
+// NEXT SLIDE
+// ==============================
+
+function nextSlide() {
+
+  if (isTransitioning) return;
+
+  currentIndex++;
+
+  if (currentIndex >= slides.length) {
+    currentIndex = 0;
+  }
+
+  renderSlide(currentIndex, true);
+}
+
+document.getElementById("stage").addEventListener("click", nextSlide);
+
+// ==============================
+// BUBBLES
+// ==============================
+
+function createBubbles(count = 9) {
+
+  const container = document.getElementById("bubbles");
+
+  for (let i = 0; i < count; i++) {
+
+    const bubble = document.createElement("span");
+
+    bubble.className = "bubble";
+
+    const size = Math.floor(Math.random() * 28) + 14;
+
+    bubble.style.width = `${size}px`;
+    bubble.style.height = `${size}px`;
+
+    bubble.style.left = `${Math.random() * 90 + 5}%`;
+
+    bubble.style.animationDuration =
+      `${Math.random() * 6 + 7}s`;
+
+    bubble.style.animationDelay =
+      `${Math.random() * 5}s`;
+
+    container.appendChild(bubble);
+  }
+}
+
+// ==============================
+// START
+// ==============================
+
+createBubbles();
+renderSlide(0, false);
+
+</script>
+
+</body>
+</html>
+```
